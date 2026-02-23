@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>北宋陪房丫鬟模拟器</title>
+    <style>
+        /* --- 手机端古风样式 --- */
+        :root {
+            --bg-color: #fdf6ec; /* 仿古宣纸色 */
+            --primary-pink: #f4cfdf; /* 少女粉 */
+            --accent-green: #b8d8be; /* 宋瓷绿 */
+            --text-main: #5d5246;
+            --border-gold: #d4b185;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-color);
+            font-family: "STSong", "SimSun", serif;
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        #app {
+            width: 100vw; max-width: 500px; margin: 0 auto;
+            min-height: 100vh; padding: 15px;
+            display: flex; flex-direction: column;
+        }
+
+        /* 标题 */
+        .game-header {
+            text-align: center; border-bottom: 2px double var(--border-gold);
+            margin-bottom: 15px; padding: 5px 0;
+        }
+        .game-header h1 { margin: 0; font-size: 1.4rem; color: #a67c52; }
+        .game-header p { margin: 2px 0; font-size: 0.8rem; color: #888; }
+
+        /* 卡片通用 */
+        .card {
+            background: #ffffff; border-radius: 12px; padding: 15px;
+            margin-bottom: 15px; border: 1px solid #eee;
+            box-shadow: var(--shadow);
+        }
+        .card-title {
+            font-weight: bold; font-size: 0.95rem; color: #c09060;
+            border-left: 4px solid var(--primary-pink);
+            padding-left: 8px; margin-bottom: 10px;
+        }
+
+        /* 属性网格 */
+        .status-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        }
+        .status-item {
+            background: #fffafa; padding: 6px 10px; border-radius: 6px;
+            font-size: 0.85rem; border: 0.5px solid #f9ecec;
+        }
+
+        /* 角色日记 - 重点美化 */
+        .diary-card {
+            background: #fffdf9; border: 1px solid #e2d7ba;
+            background-image: linear-gradient(#f1e8d0 1px, transparent 1px);
+            background-size: 100% 24px; line-height: 24px; padding: 10px 15px;
+        }
+        .diary-meta {
+            display: flex; justify-content: space-between;
+            font-size: 0.75rem; color: #a67c52; border-bottom: 1px solid #e2d7ba;
+            margin-bottom: 5px; line-height: 1.5;
+        }
+        .diary-content { font-size: 0.9rem; min-height: 60px; color: #4a433b; }
+        .diary-footer { font-size: 0.75rem; color: #d9534f; margin-top: 5px; }
+
+        /* NPC横向滚动 */
+        .npc-scroll { display: flex; overflow-x: auto; gap: 10px; padding-bottom: 8px; }
+        .npc-box {
+            min-width: 140px; background: #fdfcfb; border: 1px solid #efefef;
+            border-radius: 10px; padding: 10px; font-size: 0.8rem;
+        }
+
+        /* 按钮 */
+        .btn-group {
+            position: sticky; bottom: 15px; display: grid;
+            grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto;
+        }
+        button {
+            padding: 12px; border: none; border-radius: 25px;
+            background: linear-gradient(135deg, #f4cfdf 0%, #d4b185 100%);
+            color: white; font-weight: bold; font-size: 1rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        button:active { transform: scale(0.95); }
+
+        /* 视觉增强 */
+        .highlight { color: #d9534f; font-weight: bold; }
+        .tag { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; color: white; margin-right: 4px; }
+        .tag-red { background: #d9534f; }
+        .tag-green { background: var(--accent-green); }
+
+        /* 弹窗 */
+        #modal {
+            display: none; position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.6); z-index: 100; justify-content: center; align-items: center;
+        }
+        .modal-body {
+            background: white; width: 85%; max-height: 70%; border-radius: 15px;
+            padding: 20px; overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div class="game-header">
+        <h1>【北宋陪房丫鬟模拟器】</h1>
+        <p>小红书：云朵の | 汴京世禄·陪房传奇</p>
+    </div>
+
+    <div class="card">
+        <div class="card-title">🌸 命途状态</div>
+        <div id="player-status" class="status-grid"></div>
+        <div id="body-desc" style="margin-top:10px; font-size:0.8rem; color:#777; border-top:1px dashed #ddd; padding-top:8px;"></div>
+    </div>
+
+    <div class="card diary-card">
+        <div class="card-title" style="border:none; padding:0; margin-bottom:5px;">📜 陪房私记</div>
+        <div id="diary-meta" class="diary-meta"></div>
+        <div id="diary-content" class="diary-content"></div>
+        <div id="diary-tasks" class="diary-footer"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">🏮 家族基业</div>
+        <div id="family-status" class="status-grid"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">👥 宅门群像</div>
+        <div id="npc-list" class="npc-scroll"></div>
+    </div>
+
+    <div class="btn-group">
+        <button onclick="advanceMonth()">推进下一月</button>
+        <button onclick="showActions()" style="background: var(--accent-green);">日常管理</button>
+    </div>
+</div>
+
+<div id="modal" onclick="this.style.display='none'">
+    <div class="modal-body" id="modal-content" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+    // --- 游戏数据核心 ---
+    let G = {
+        time: { year: 1040, month: 3, weather: "晴", mood: "平静" },
+        player: {
+            name: "招儿", realName: "沈宛", age: 6, rank: "粗使丫鬟",
+            salary: 300, money: 100,
+            attrs: { look: 75, mind: 60, health: 90, sew: 10, read: 5, account: 0 },
+            body: { height: 112, weight: 19, bust: "尚未发育", trait: "梨涡浅笑" },
+            preg: { isPreg: false, month: 0, cooldown: 0 },
+            period: false,
+            tasks: "洒扫庭院、浆洗粗衣",
+            wish: "攒钱为家中添置一张新织机"
+        },
+        family: {
+            father: "盛府马夫", mother: "厨房采买",
+            savings: 1500, house: "积善巷大杂院", transport: "步履"
+        },
+        npcs: [],
+        logs: []
+    };
+
+    const WEATHERS = ["和风细雨", "晴空万里", "春寒料峭", "阴雨绵绵", "燥热难当"];
+    const MOODS = ["欣喜", "忐忑", "忧思", "疲惫", "满怀希望"];
+
+    // --- 初始化 ---
+    function init() {
+        const npcData = [
+            { name: "王嬷嬷", role: "管事", age: 48, sex: "F", outfit: "深褐绸衫" },
+            { name: "盛长柏", role: "大少爷", age: 14, sex: "M", outfit: "月白儒袍" },
+            { name: "翠蝉", role: "大丫鬟", age: 19, sex: "F", outfit: "豆绿长裙" },
+            { name: "李小厮", role: "外院跑腿", age: 16, sex: "M", outfit: "短打布衣" }
+        ];
+        G.npcs = npcData.map((n, i) => ({
+            ...n, id: i, favor: 20, backFavor: 15,
+            mind: "今日差事需得仔细...",
+            logs: []
+        }));
+        updateUI();
+    }
+
+    // --- 核心逻辑：推进下一月 ---
+    function advanceMonth() {
+        // 1. 时间流逝
+        G.time.month++;
+        if (G.time.month > 12) {
+            G.time.month = 1; G.time.year++; G.player.age++;
+        }
+        G.time.weather = WEATHERS[Math.floor(Math.random()*WEATHERS.length)];
+        G.time.mood = MOODS[Math.floor(Math.random()*MOODS.length)];
+
+        // 2. 经济结算
+        G.player.money += G.player.salary;
+        G.family.savings += 400; // 模拟父母工资
+
+        // 3. 生理逻辑
+        if (G.player.age >= 12) {
+            G.player.period = Math.random() > 0.7; // 模拟月事期
+        }
+
+        // 4. 十岁考核
+        if (G.player.age === 10 && G.time.month === 1) {
+            let path = "三等丫鬟";
+            if(G.player.attrs.sew > 30) path = "绣房丫鬟";
+            else if(G.player.attrs.read > 20) path = "书房丫鬟";
+            G.player.rank = path;
+            G.player.salary += 300;
+            alert(`【十岁大考】凭着平日努力，你被提拔为：${path}！`);
+        }
+
+        // 5. 生成NPC互动
+        generateLogs();
+
+        updateUI();
+    }
+
+    // --- NPC 逻辑同步 ---
+    function generateLogs() {
+        for(let i=0; i<15; i++) {
+            let n1 = G.npcs[Math.floor(Math.random()*G.npcs.length)];
+            let n2 = G.npcs[Math.floor(Math.random()*G.npcs.length)];
+            if(n1.id === n2.id) continue;
+            const acts = ["私下讨论份例钱", "议论主母的新首饰", "一起在后院躲懒", "因争抢热水吵了一架"];
+            let log = `${G.time.month}月：${n1.name}与${n2.name}${acts[Math.floor(Math.random()*acts.length)]}。`;
+            n1.logs.unshift(log); n2.logs.unshift(log);
+        }
+    }
+
+    // --- UI 渲染 ---
+    function updateUI() {
+        const p = G.player;
+        // 属性卡
+        document.getElementById('player-status').innerHTML = `
+            <div class="status-item">👤 姓名：${p.name}</div>
+            <div class="status-item">🎂 年龄：${p.age} 岁</div>
+            <div class="status-item">🏆 位份：<span class="highlight">${p.rank}</span></div>
+            <div class="status-item">💰 私房：<span class="highlight">${p.money}文</span></div>
+            <div class="status-item">🧶 女红：${p.attrs.sew}</div>
+            <div class="status-item">📖 识字：${p.attrs.read}</div>
+        `;
+        document.getElementById('body-desc').innerHTML = `
+            <b>身材：</b>${p.body.height}cm / ${p.body.weight}kg (${p.body.bust}) 
+            <span class="tag tag-green">${p.body.trait}</span>
+            ${p.period ? '<span class="tag tag-red">月事期</span>' : ''}
+        `;
+
+        // 日记
+        document.getElementById('diary-meta').innerHTML = `
+            <span>${G.time.year}年 ${G.time.month}月</span>
+            <span>☁️ ${G.time.weather}</span>
+            <span>🎭 心情：${G.time.mood}</span>
+        `;
+        document.getElementById('diary-content').innerText = `今日在盛府当差，${p.rank}的活计虽繁杂，但见那积攒的银钱一点点变多，心里也就踏实了些。`;
+        document.getElementById('diary-tasks').innerHTML = `<b>今日任务：</b> ${p.tasks} (完成√)<br><b>心愿：</b> ${p.wish}`;
+
+        // 家族
+        document.getElementById('family-status').innerHTML = `
+            <div class="status-item">🏠 房产：${G.family.house}</div>
+            <div class="status-item">🏦 积蓄：${G.family.savings}文</div>
+            <div class="status-item">👨 父：${G.family.father}</div>
+            <div class="status-item">🚲 出行：${G.family.transport}</div>
+        `;
+
+        // NPC
+        document.getElementById('npc-list').innerHTML = G.npcs.map(n => `
+            <div class="npc-box" onclick="interactNpc(${n.id})">
+                <b>${n.name}</b> (${n.role})<br>
+                好感：${n.favor} | 对方：${n.backFavor}<br>
+                <small style="color:#999">${n.outfit}</small>
+            </div>
+        `).join('');
+    }
+
+    // --- 弹窗交互 ---
+    function interactNpc(id) {
+        let n = G.npcs[id];
+        let html = `
+            <h3 style="color:#a67c52;">与 ${n.name} 互动</h3>
+            <p><b>内心想法：</b> <span style="font-style:italic; color:#888;">"${n.mind}"</span></p>
+            <p><b>衣着描写：</b> ${n.outfit}</p>
+            <hr style="border:0; border-top:1px solid #eee;">
+            <div style="font-size:0.8rem; color:#666;">
+                <b>相关履历：</b><br>${n.logs.slice(0,3).join("<br>") || "暂无重要纠葛"}
+            </div>
+            <button style="width:100%; margin-top:15px;" onclick="doAction('chat', ${id})">闲聊 (+好感)</button>
+        `;
+        document.getElementById('modal-content').innerHTML = html;
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function showActions() {
+        let html = `
+            <h3 style="color:#a67c52;">日常事务</h3>
+            <button style="width:100%; margin-bottom:10px;" onclick="doAction('sew')">研习女红 (+技能)</button>
+            <button style="width:100%; margin-bottom:10px;" onclick="doAction('read')">偷看书卷 (+识字)</button>
+            <button style="width:100%; background:#888;" onclick="closeModal()">返回</button>
+        `;
+        document.getElementById('modal-content').innerHTML = html;
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function doAction(type, target = null) {
+        if(type === 'chat') { G.npcs[target].favor += 2; alert("你与对方闲聊了几句，关系更融洽了。"); }
+        if(type === 'sew') { G.player.attrs.sew += 5; alert("手指被扎了几下，但绣工精进了。"); }
+        if(type === 'read') { G.player.attrs.read += 5; alert("趁着打扫书房，你偷偷认了几个字。"); }
+        closeModal();
+        updateUI();
+    }
+
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+    // 启动游戏
+    init();
+</script>
+
+</body>
+</html>
